@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shark Tank MENA — VC Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+  :root {
+    --navy:    #060D1A;
+    --navy2:   #0A1628;
+    --navy3:   #0F2040;
+    --gold:    #FFD700;
+    --emerald: #00D4AA;
+    --sky:     #4FC3F7;
+    --rose:    #FF6B9D;
+    --coral:   #FF8A65;
+    --text:    #E2E8F0;
+    --muted:   #7A90A8;
+    --glass:   rgba(255,255,255,0.04);
+    --glass-b: rgba(255,255,255,0.09);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin:0; padding:0 }
+
+  body {
+    background: var(--navy);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* animated grain overlay */
+  body::before {
+    content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    opacity:.4;
+  }
+
+  /* radial glow */
+  body::after {
+    content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255,215,0,0.07) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 40% at 90% 80%,  rgba(0,212,170,0.05) 0%, transparent 70%);
+  }
+
+  .page { position:relative; z-index:1; max-width:1400px; margin:0 auto; padding:32px 24px 60px; }
+
+  /* ── HEADER ── */
+  header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding-bottom:28px; border-bottom:1px solid rgba(255,255,255,0.07);
+    margin-bottom:36px;
+  }
+  .logo-block { display:flex; align-items:center; gap:16px; }
+  .logo-icon {
+    width:52px; height:52px; border-radius:14px;
+    background: linear-gradient(135deg, #FFD700, #FF8A65);
+    display:flex; align-items:center; justify-content:center;
+    font-size:26px; flex-shrink:0;
+    box-shadow: 0 0 30px rgba(255,215,0,0.25);
+  }
+  .logo-text h1 {
+    font-family:'Syne', sans-serif; font-weight:800; font-size:22px;
+    letter-spacing:-0.5px; line-height:1;
+    background: linear-gradient(90deg, #FFD700 0%, #00D4AA 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .logo-text span { font-size:11px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; }
+  .header-badge {
+    background:var(--glass); border:1px solid var(--glass-b);
+    padding:8px 18px; border-radius:30px;
+    font-size:11px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase;
+  }
+  .header-badge span { color:var(--emerald); }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display:grid; grid-template-columns:repeat(3,1fr); gap:20px;
+    margin-bottom:36px;
+  }
+  .kpi-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-b);
+    border-radius:20px;
+    padding:28px 28px 24px;
+    backdrop-filter:blur(12px);
+    position:relative; overflow:hidden;
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  .kpi-card:hover { transform:translateY(-3px); box-shadow:0 16px 40px rgba(0,0,0,0.35); }
+  .kpi-card::before {
+    content:''; position:absolute; top:-40px; right:-40px;
+    width:120px; height:120px; border-radius:50%;
+    background:var(--accent); opacity:0.07; filter:blur(30px);
+  }
+  .kpi-card:nth-child(1) { --accent:#FFD700; border-top:2px solid rgba(255,215,0,0.4); }
+  .kpi-card:nth-child(2) { --accent:#00D4AA; border-top:2px solid rgba(0,212,170,0.4); }
+  .kpi-card:nth-child(3) { --accent:#4FC3F7; border-top:2px solid rgba(79,195,247,0.4); }
+  .kpi-label { font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+  .kpi-value {
+    font-family:'Syne', sans-serif; font-weight:800;
+    font-size:clamp(20px,3vw,30px); line-height:1;
+    color:var(--text);
+    animation: countUp 1s ease-out both;
+  }
+  .kpi-card:nth-child(1) .kpi-value { color:#FFD700; }
+  .kpi-card:nth-child(2) .kpi-value { color:#00D4AA; }
+  .kpi-card:nth-child(3) .kpi-value { color:#4FC3F7; }
+  .kpi-sub { font-size:10px; color:var(--muted); margin-top:8px; }
+
+  @keyframes countUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ── GRID ── */
+  .main-grid {
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    gap:20px;
+    margin-bottom:20px;
+  }
+  .row-2 {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+    margin-bottom:20px;
+  }
+  .full-width { grid-column: 1 / -1; }
+
+  /* ── PANEL ── */
+  .panel {
+    background:var(--glass);
+    border:1px solid var(--glass-b);
+    border-radius:20px;
+    padding:24px;
+    backdrop-filter:blur(10px);
+  }
+  .panel-title {
+    font-size:10px; letter-spacing:2px; text-transform:uppercase;
+    color:var(--muted); margin-bottom:18px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .panel-title::after {
+    content:''; flex:1; height:1px; background:rgba(255,255,255,0.06);
+  }
+
+  /* ── SHARK LEADERBOARD ── */
+  .shark-row {
+    display:grid;
+    grid-template-columns:10px 1fr 80px 36px;
+    align-items:center;
+    gap:12px;
+    padding:10px 0;
+    border-bottom:1px solid rgba(255,255,255,0.04);
+  }
+  .shark-row:last-child { border-bottom:none; }
+  .shark-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .shark-info { display:flex; flex-direction:column; gap:2px; }
+  .shark-name { font-size:13px; font-weight:600; color:var(--text); }
+  .shark-stat { font-size:10px; color:var(--muted); }
+  .shark-bar-wrap { background:rgba(255,255,255,0.05); border-radius:4px; height:5px; overflow:hidden; }
+  .shark-bar { height:100%; border-radius:4px; transition:width 1s ease; opacity:0.75; }
+  .shark-pct { font-size:11px; color:var(--muted); text-align:right; }
+
+  /* ── FOOTER ── */
+  footer {
+    margin-top:50px; padding-top:22px;
+    border-top:1px solid rgba(255,255,255,0.06);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  footer span { font-size:10px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; }
+  .footer-dot { width:6px; height:6px; border-radius:50%; background:var(--emerald); animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width:6px; } 
+  ::-webkit-scrollbar-track { background:var(--navy2); }
+  ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.12); border-radius:3px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-block">
+      <div class="logo-icon">🦈</div>
+      <div class="logo-text">
+        <h1>SHARK TANK MENA</h1>
+        <span>VC Investment & Portfolio Intelligence</span>
+      </div>
+    </div>
+    <div class="header-badge">MENA Region · <span>LIVE ANALYTICS</span></div>
+  </header>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Market Deployment</div>
+      <div class="kpi-value">EGP 176.1M</div>
+      <div class="kpi-sub">Across 68 closed deals</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Overall Deal Rate</div>
+      <div class="kpi-value">45.3%</div>
+      <div class="kpi-sub">of 150 total pitches</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Most Funded Industry</div>
+      <div class="kpi-value">Tech</div>
+      <div class="kpi-sub">EGP 51.4M deployed</div>
+    </div>
+  </div>
+
+  <!-- ROW 1: Bubble + Leaderboard -->
+  <div class="main-grid">
+    <div class="panel">
+      <div class="panel-title">Shark Portfolio Map</div>
+      <div>                            <div id="0ecb475f-5ace-40bf-a07b-ad5bffedb10c" class="plotly-graph-div" style="height:440px; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("0ecb475f-5ace-40bf-a07b-ad5bffedb10c")) {                    Plotly.newPlot(                        "0ecb475f-5ace-40bf-a07b-ad5bffedb10c",                        [{"hovertemplate":"\u003cb\u003eShark_Abdallah\u003c\u002fb\u003e\u003cbr\u003eTotal Invested: EGP %{x:,.0f}\u003cbr\u003eAvg Equity: %{y:.1f}%\u003cbr\u003eDeals: 14\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#4FC3F7","line":{"color":"rgba(255,255,255,0.3)","width":2},"opacity":0.85,"size":[91.0],"sizemode":"diameter"},"mode":"markers+text","name":"Shark_Abdallah","text":["Abdallah"],"textfont":{"color":"#4FC3F7","family":"'IBM Plex Mono', monospace","size":11},"textposition":"top center","x":[38313794.67187119],"y":[29.57],"type":"scatter"},{"hovertemplate":"\u003cb\u003eShark_Ahmed\u003c\u002fb\u003e\u003cbr\u003eTotal Invested: EGP %{x:,.0f}\u003cbr\u003eAvg Equity: %{y:.1f}%\u003cbr\u003eDeals: 13\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#FFD700","line":{"color":"rgba(255,255,255,0.3)","width":2},"opacity":0.85,"size":[84.5],"sizemode":"diameter"},"mode":"markers+text","name":"Shark_Ahmed","text":["Ahmed"],"textfont":{"color":"#FFD700","family":"'IBM Plex Mono', monospace","size":11},"textposition":"top center","x":[38861581.74847143],"y":[26.55],"type":"scatter"},{"hovertemplate":"\u003cb\u003eShark_Ayman\u003c\u002fb\u003e\u003cbr\u003eTotal Invested: EGP %{x:,.0f}\u003cbr\u003eAvg Equity: %{y:.1f}%\u003cbr\u003eDeals: 17\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#00D4AA","line":{"color":"rgba(255,255,255,0.3)","width":2},"opacity":0.85,"size":[110.5],"sizemode":"diameter"},"mode":"markers+text","name":"Shark_Ayman","text":["Ayman"],"textfont":{"color":"#00D4AA","family":"'IBM Plex Mono', monospace","size":11},"textposition":"top center","x":[41100703.76760685],"y":[26.35],"type":"scatter"},{"hovertemplate":"\u003cb\u003eShark_Hilda\u003c\u002fb\u003e\u003cbr\u003eTotal Invested: EGP %{x:,.0f}\u003cbr\u003eAvg Equity: %{y:.1f}%\u003cbr\u003eDeals: 15\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#FF6B9D","line":{"color":"rgba(255,255,255,0.3)","width":2},"opacity":0.85,"size":[97.5],"sizemode":"diameter"},"mode":"markers+text","name":"Shark_Hilda","text":["Hilda"],"textfont":{"color":"#FF6B9D","family":"'IBM Plex Mono', monospace","size":11},"textposition":"top center","x":[37951888.12456613],"y":[29.33],"type":"scatter"},{"hovertemplate":"\u003cb\u003eShark_Mohamed\u003c\u002fb\u003e\u003cbr\u003eTotal Invested: EGP %{x:,.0f}\u003cbr\u003eAvg Equity: %{y:.1f}%\u003cbr\u003eDeals: 9\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":"#FF8A65","line":{"color":"rgba(255,255,255,0.3)","width":2},"opacity":0.85,"size":[58.5],"sizemode":"diameter"},"mode":"markers+text","name":"Shark_Mohamed","text":["Mohamed"],"textfont":{"color":"#FF8A65","family":"'IBM Plex Mono', monospace","size":11},"textposition":"top center","x":[19828703.807753272],"y":[25.34],"type":"scatter"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"font":{"family":"'IBM Plex Mono', monospace","color":"#E2E8F0","size":12},"margin":{"l":50,"r":30,"t":60,"b":50},"title":{"font":{"size":18,"color":"#FFD700"},"text":"\ud83e\udd88 The Shark Portfolio","x":0.03},"xaxis":{"title":{"text":"Total Capital Deployed (EGP)"},"gridcolor":"rgba(255,255,255,0.07)","tickformat":",.0f","color":"#E2E8F0","showline":false},"yaxis":{"title":{"text":"Avg Equity Taken (%)"},"gridcolor":"rgba(255,255,255,0.07)","color":"#E2E8F0","showline":false},"legend":{"font":{"size":10},"bgcolor":"rgba(255,255,255,0.05)","bordercolor":"rgba(255,255,255,0.1)","borderwidth":1},"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":true,"height":440},                        {"responsive": true}                    )                };            </script>        </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Shark Leaderboard</div>
+      
+        <div class="shark-row">
+          <div class="shark-dot" style="background:#00D4AA"></div>
+          <div class="shark-info">
+            <span class="shark-name">Ayman</span>
+            <span class="shark-stat">17 deals · 26.4% avg eq.</span>
+          </div>
+          <div class="shark-bar-wrap">
+            <div class="shark-bar" style="width:23%;background:#00D4AA"></div>
+          </div>
+          <span class="shark-pct">23%</span>
+        </div>
+        <div class="shark-row">
+          <div class="shark-dot" style="background:#FFD700"></div>
+          <div class="shark-info">
+            <span class="shark-name">Ahmed</span>
+            <span class="shark-stat">13 deals · 26.6% avg eq.</span>
+          </div>
+          <div class="shark-bar-wrap">
+            <div class="shark-bar" style="width:22%;background:#FFD700"></div>
+          </div>
+          <span class="shark-pct">22%</span>
+        </div>
+        <div class="shark-row">
+          <div class="shark-dot" style="background:#4FC3F7"></div>
+          <div class="shark-info">
+            <span class="shark-name">Abdallah</span>
+            <span class="shark-stat">14 deals · 29.6% avg eq.</span>
+          </div>
+          <div class="shark-bar-wrap">
+            <div class="shark-bar" style="width:22%;background:#4FC3F7"></div>
+          </div>
+          <span class="shark-pct">22%</span>
+        </div>
+        <div class="shark-row">
+          <div class="shark-dot" style="background:#FF6B9D"></div>
+          <div class="shark-info">
+            <span class="shark-name">Hilda</span>
+            <span class="shark-stat">15 deals · 29.3% avg eq.</span>
+          </div>
+          <div class="shark-bar-wrap">
+            <div class="shark-bar" style="width:22%;background:#FF6B9D"></div>
+          </div>
+          <span class="shark-pct">22%</span>
+        </div>
+        <div class="shark-row">
+          <div class="shark-dot" style="background:#FF8A65"></div>
+          <div class="shark-info">
+            <span class="shark-name">Mohamed</span>
+            <span class="shark-stat">9 deals · 25.3% avg eq.</span>
+          </div>
+          <div class="shark-bar-wrap">
+            <div class="shark-bar" style="width:11%;background:#FF8A65"></div>
+          </div>
+          <span class="shark-pct">11%</span>
+        </div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Heatmap + Funnel -->
+  <div class="row-2">
+    <div class="panel">
+      <div class="panel-title">Industry Domination Heatmap</div>
+      <div>                            <div id="4f356f1d-ec03-413c-85ac-bfe4cb9297e8" class="plotly-graph-div" style="height:360px; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("4f356f1d-ec03-413c-85ac-bfe4cb9297e8")) {                    Plotly.newPlot(                        "4f356f1d-ec03-413c-85ac-bfe4cb9297e8",                        [{"colorbar":{"thickness":14,"tickfont":{"color":"#E2E8F0","size":9},"title":{"font":{"color":"#E2E8F0","size":10},"text":"EGP (M)"}},"colorscale":[[0,"#0A1628"],[0.3,"#1a3a5c"],[0.6,"#00875A"],[1.0,"#FFD700"]],"hovertemplate":"\u003cb\u003e%{y}\u003c\u002fb\u003e\u003cbr\u003eIndustry: %{x}\u003cbr\u003eInvested: EGP %{z:.2f}M\u003cextra\u003e\u003c\u002fextra\u003e","showscale":true,"text":[["5.5M","20.6M","9.2M","0.0M","3.1M"],["21.3M","0.0M","8.9M","0.0M","8.7M"],["6.9M","17.3M","8.3M","5.6M","3.1M"],["7.8M","1.4M","0.7M","18.7M","9.3M"],["9.9M","0.0M","0.0M","8.0M","1.9M"]],"textfont":{"color":"#E2E8F0","size":11},"texttemplate":"%{text}","x":["Tech","F&B","E-commerce","HealthTech","FinTech"],"y":["Shark_Abdallah","Shark_Ahmed","Shark_Ayman","Shark_Hilda","Shark_Mohamed"],"z":{"dtype":"f8","bdata":"biRkAz8aFkAlGes5V5I0QG6pZG4ATSJAAAAAAAAAAACEDDc4bYcIQLWRUbfAQjVAAAAAAAAAAADdqxYTt8ohQAAAAAAAAAAAjzh3vOhoIUDQ8s1HV3obQIczLirmSTFArWLHMc2VIEBI3BU\u002fcDUWQIvfjKBIyAhAoGHMlZ9fH0CSMNM67yD2P7bZKb\u002fj6ec\u002ffqcNrZq0MkA6aQqZnIsiQN0ZUEC64iNAAAAAAAAAAAAAAAAAAAAAADJjjUoyDSBACAealfrC\u002fT8=","shape":"5, 5"},"type":"heatmap"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"font":{"family":"'IBM Plex Mono', monospace","color":"#E2E8F0","size":12},"margin":{"l":50,"r":30,"t":60,"b":50},"title":{"font":{"size":18,"color":"#00D4AA"},"text":"\ud83d\uddfa\ufe0f Industry Domination Heatmap","x":0.03},"xaxis":{"color":"#E2E8F0","side":"bottom"},"yaxis":{"color":"#E2E8F0"},"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","height":360},                        {"responsive": true}                    )                };            </script>        </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Deal Conversion Funnel</div>
+      <div>                            <div id="c9ecaeca-d723-41c3-ac7e-cf3513063262" class="plotly-graph-div" style="height:380px; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("c9ecaeca-d723-41c3-ac7e-cf3513063262")) {                    Plotly.newPlot(                        "c9ecaeca-d723-41c3-ac7e-cf3513063262",                        [{"connector":{"line":{"color":"rgba(255,255,255,0.1)","width":1}},"hovertemplate":"\u003cb\u003e%{label}\u003c\u002fb\u003e\u003cbr\u003eCount: %{value}\u003cbr\u003e%{percentInitial} of pitches\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#4FC3F7","#00D4AA","#FFD700"],"line":{"color":"rgba(255,255,255,0.15)","width":2}},"opacity":0.9,"textfont":{"color":"#0A1628","family":"'IBM Plex Mono', monospace","size":13},"textinfo":"value+percent initial","x":[150,68,22],"y":["Total Pitches","Deals Closed","Top Sector (Tech)"],"type":"funnel"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"font":{"family":"'IBM Plex Mono', monospace","color":"#E2E8F0","size":12},"margin":{"l":50,"r":30,"t":60,"b":50},"title":{"font":{"size":18,"color":"#4FC3F7"},"text":"\ud83d\udcca Deal Conversion Funnel","x":0.03},"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","height":380},                        {"responsive": true}                    )                };            </script>        </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <span>Shark Tank MENA · Synthetic Data · Portfolio Intelligence Engine</span>
+    <div class="footer-dot"></div>
+    <span>Powered by Plotly &amp; Python</span>
+  </footer>
+
+</div>
+</body>
+</html>
